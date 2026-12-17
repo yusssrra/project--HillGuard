@@ -1,0 +1,5 @@
+experiment,feature_count,macro_f1,balanced_accuracy,severe_recall
+1_Baseline_Raw,10,0.8534,0.8486,0.8617
+2_Plus_Burst_Dynamics,12,0.8649,0.8632,0.9043
+3_Plus_Hydrological_Memory,14,0.927,0.9339,0.9787
+4_Full_HILLGUARD_v2,18,0.9323,0.9401,0.9894

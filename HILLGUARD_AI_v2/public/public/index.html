@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HILLGUARD-AI v2 | Mountain Flash-Flood Intelligence Platform</title>
+  <meta name="description" content="Terrain-aware, uncertainty-guided mountain flash-flood early warning system with Explainable AI and GIS basin monitoring." />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet GIS Map (jsDelivr CDN with fallback) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m8 3 4 8 5-5 5 15H2L8 3z"></path>
+            <path d="M4.14 15.08c2.62-1.57 5.24-1.43 7.86.42 2.74 1.94 5.49 2 8.23.19"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">HILLGUARD-AI <span class="version-pill">v2.1</span></div>
+          <div class="brand-subtitle">Terrain-Aware Mountain Flash-Flood Intelligence</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="engineStatus" class="engine-pill status-loading" title="Inference engine connection status">
+          <span class="dot"></span>
+          <span class="label">Connecting…</span>
+        </div>
+        <a id="apiDocsLink" href="/docs" target="_blank" rel="noopener" class="btn btn-ghost btn-sm hidden">
+          API Docs ↗
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Academic Disclaimer Banner -->
+  <div class="disclaimer-bar">
+    <div class="container disclaimer-inner">
+      <span class="disclaimer-badge">RESEARCH PROTOTYPE</span>
+      <p>
+        Illustrative hydrological risk modeling trained on synthetic demonstration data across 6 mountain catchments.
+        Not an official civil defense or public evacuation service without validated physical telemetry.
+      </p>
+    </div>
+  </div>
+
+  <!-- Main Workspace Layout -->
+  <div class="app-shell container">
+    <!-- Left Control Sidebar -->
+    <aside class="sidebar">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>🎛️ Scenario Presets</h2>
+          <button id="autoCycleBtn" class="btn btn-ghost btn-xs" title="Cycle automatically through scenario presets for demos">
+            ▶ Auto-Demo
+          </button>
+        </div>
+
+        <div id="presetCards" class="preset-card-list" role="radiogroup" aria-label="Scenario Presets"></div>
+        <p id="presetDesc" class="help-text"></p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>⛰️ Basin &amp; Policy</h2>
+        </div>
+
+        <div class="control-group">
+          <label for="basinSelect">Monitored Mountain Basin</label>
+          <select id="basinSelect" class="select-input"></select>
+        </div>
+
+        <div class="control-group" style="margin-bottom: 0;">
+          <label>Uncertainty Policy Preset</label>
+          <div id="policyPills" class="policy-segmented" role="radiogroup" aria-label="Uncertainty Policy">
+            <button type="button" class="policy-btn active" data-policy="balanced">Balanced</button>
+            <button type="button" class="policy-btn" data-policy="conservative">Strict</button>
+            <button type="button" class="policy-btn" data-policy="sensitive">Early Alert</button>
+          </div>
+          <div class="policy-meta-row">
+            <span>Entropy ≤ <strong id="entropyLimitVal">0.72</strong></span>
+            <span>Disagreement ≤ <strong id="disagreementLimitVal">0.16</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>📡 Preset Telemetry</h2>
+          <span class="chip">Auto-Loaded</span>
+        </div>
+        <div id="presetTelemetryGrid" class="telemetry-grid"></div>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <main class="content">
+      <!-- Live Alert Hero Banner -->
+      <section id="alertBanner" class="alert-banner severity-severe">
+        <div class="alert-banner-left">
+          <div class="alert-eyebrow">
+            <span id="alertPulse" class="pulse-dot"></span>
+            <span id="alertBasinLabel">BASIN_01 · Alaknanda - Chamoli Basin</span>
+          </div>
+          <h1 id="alertStatus">SEVERE FLASH-FLOOD RISK</h1>
+          <p id="alertMessage">Loading hydrological assessment…</p>
+          <div class="alert-directive" id="alertDirective"></div>
+        </div>
+        <div class="alert-banner-right">
+          <div class="confidence-ring">
+            <span class="confidence-value" id="heroConfidence">--%</span>
+            <span class="confidence-caption">Ensemble Confidence</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Top KPI Strip -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Predicted Risk Class</div>
+          <div class="kpi-value" id="kpiRisk">--</div>
+          <div class="kpi-sub" id="kpiRiskSub">3-Model Calibrated Ensemble</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Latest Rainfall Burst</div>
+          <div class="kpi-value" id="kpiRain">-- mm/h</div>
+          <div class="kpi-sub" id="kpiRainDelta">vs prior 6h mean</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Predictive Entropy</div>
+          <div class="kpi-value" id="kpiEntropy">--</div>
+          <div class="kpi-sub">Normalized Shannon H (0–1)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Ensemble Disagreement</div>
+          <div class="kpi-value" id="kpiDisagreement">--</div>
+          <div class="kpi-sub">Inter-model probability std</div>
+        </div>
+      </section>
+
+      <!-- Tab Navigation -->
+      <nav class="tabs" role="tablist" aria-label="Dashboard Sections">
+        <button class="tab-btn active" role="tab" data-tab="simulator" aria-selected="true">⚡ Simulator</button>
+        <button class="tab-btn" role="tab" data-tab="map" aria-selected="false">🗺️ GIS Basin Map</button>
+        <button class="tab-btn" role="tab" data-tab="xai" aria-selected="false">🔍 Explainable AI</button>
+        <button class="tab-btn" role="tab" data-tab="compare" aria-selected="false">🔄 Compare Scenarios</button>
+        <button class="tab-btn" role="tab" data-tab="bulletin" aria-selected="false">📄 Emergency Bulletin</button>
+        <button class="tab-btn" role="tab" data-tab="benchmarks" aria-selected="false">📊 Benchmarks</button>
+      </nav>
+
+      <!-- TAB 1: SCENARIO SIMULATOR -->
+      <section id="tab-simulator" class="tab-panel active">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>24-Hour Storm Sequence &amp; Hydrological Memory (API)</h3>
+              <p>Hourly rainfall intensity overlaid with exponential Antecedent Precipitation Index decay.</p>
+            </div>
+            <span class="chip">Causal Features</span>
+          </div>
+          <div class="chart-wrap chart-tall">
+            <canvas id="hydroChart"></canvas>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Consensus Probability Distribution</h3>
+                <p>Soft-voted ensemble probability across the 4 severity tiers.</p>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="probChart"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Constituent Model Votes</h3>
+                <p>Random Forest vs Extra Trees vs HistGradientBoosting agreement.</p>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="modelVotesChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: GIS BASIN MAP -->
+      <section id="tab-map" class="tab-panel">
+        <div class="grid-map">
+          <div class="card map-card">
+            <div class="card-header">
+              <div>
+                <h3>Monitored Himalayan &amp; Western Ghats Catchments</h3>
+                <p>Click any basin marker to inspect terrain telemetry and load it into the simulator.</p>
+              </div>
+              <div class="legend-inline">
+                <span class="legend-item"><i style="background:#10B981"></i>Low</span>
+                <span class="legend-item"><i style="background:#F59E0B"></i>Moderate</span>
+                <span class="legend-item"><i style="background:#F97316"></i>High</span>
+                <span class="legend-item"><i style="background:#DC2626"></i>Severe</span>
+              </div>
+            </div>
+
+            <div class="map-toolbar">
+              <div class="btn-group">
+                <button type="button" class="btn btn-ghost btn-xs active" id="mapModeLeaflet">🌍 Interactive Map</button>
+                <button type="button" class="btn btn-ghost btn-xs" id="mapModeSvg">🏔️ Topo Radar View</button>
+              </div>
+              <div class="btn-group">
+                <button type="button" class="btn btn-ghost btn-xs" id="focusAllBtn">All 6 Basins</button>
+                <button type="button" class="btn btn-ghost btn-xs" id="focusHimalayasBtn">Himalayas</button>
+                <button type="button" class="btn btn-ghost btn-xs" id="focusGhatsBtn">Western Ghats</button>
+              </div>
+            </div>
+
+            <div class="map-stage">
+              <div id="gisMap" class="gis-map"></div>
+              <div id="svgMapWrap" class="gis-map svg-map-wrap hidden"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 id="basinCardName">Selected Basin Telemetry</h3>
+                <p id="basinCardRegion">--</p>
+              </div>
+            </div>
+            <div id="basinSpecs" class="specs-grid"></div>
+            <hr class="divider" />
+            <h4 class="subheading">All Monitored Catchments</h4>
+            <div class="table-wrap">
+              <table class="data-table" id="basinTable">
+                <thead>
+                  <tr>
+                    <th>Basin</th>
+                    <th>Risk</th>
+                    <th>Conf.</th>
+                    <th>Rain</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: EXPLAINABLE AI (XAI) -->
+      <section id="tab-xai" class="tab-panel">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>🚨 Top Risk Escalators</h3>
+                <p>Physical signals pushing Severe flash-flood probability upward.</p>
+              </div>
+            </div>
+            <ul id="escalatorsList" class="factor-list"></ul>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>🛡️ Top Mitigating Factors</h3>
+                <p>Signals attenuating runoff hazard relative to safe baselines.</p>
+              </div>
+            </div>
+            <ul id="mitigatorsList" class="factor-list"></ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Marginal Sensitivity Feature Attribution</h3>
+              <p>Contribution of top physical &amp; interaction features relative to dry baseline conditions.</p>
+            </div>
+          </div>
+          <div class="chart-wrap chart-tall">
+            <canvas id="xaiChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SCENARIO COMPARISON -->
+      <section id="tab-compare" class="tab-panel">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h3>Scenario A (Baseline)</h3>
+            </div>
+            <select id="compareA" class="select-input"></select>
+            <div id="compareASummary" class="compare-summary"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Scenario B (Comparison)</h3>
+            </div>
+            <select id="compareB" class="select-input"></select>
+            <div id="compareBSummary" class="compare-summary"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Side-by-Side Probability Distribution</h3>
+              <p>Evaluate how cloudburst intensity and antecedent soil saturation shift class probabilities.</p>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="compareChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: EMERGENCY BULLETIN -->
+      <section id="tab-bulletin" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Civil Defense Emergency Dispatch Bulletin</h3>
+              <p>Standardized telemetry dispatch formatted for district disaster authorities and first responders.</p>
+            </div>
+            <div class="btn-group">
+              <button id="copyBulletinBtn" class="btn btn-ghost btn-sm">📋 Copy Text</button>
+              <button id="downloadBulletinBtn" class="btn btn-primary btn-sm">📥 Download .txt</button>
+            </div>
+          </div>
+          <pre id="bulletinOutput" class="bulletin-terminal">Generating dispatch bulletin…</pre>
+        </div>
+      </section>
+
+      <!-- TAB 6: RESEARCH BENCHMARKS -->
+      <section id="tab-benchmarks" class="tab-panel">
+        <div class="kpi-grid" id="benchmarkKpis"></div>
+
+        <div class="card spatial-banner" id="spatialHoldoutCard"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Feature Engineering Ablation Study</h3>
+                <p>Macro F1 &amp; Severe Recall progression from raw sensors to full causal features.</p>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="ablationChart"></canvas>
+            </div>
+            <div class="table-wrap" style="margin-top: 16px;">
+              <table class="data-table" id="ablationTable">
+                <thead>
+                  <tr>
+                    <th>Experiment</th>
+                    <th>Features</th>
+                    <th>Macro F1</th>
+                    <th>Bal. Acc</th>
+                    <th>Severe Recall</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Held-Out Confusion Matrix</h3>
+                <p>Chronological test split evaluation (1,800 hourly observations across 6 basins).</p>
+              </div>
+            </div>
+            <div id="confusionMatrix" class="cm-container"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>HILLGUARD-AI v2.1 · Terrain-Aware Mountain Flash-Flood Intelligence</span>
+      <span>Ensemble: Random Forest + Extra Trees + HistGradientBoosting · 18 Causal Hydrological Features</span>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

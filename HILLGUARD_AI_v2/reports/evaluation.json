@@ -1,0 +1,80 @@
+{
+  "accuracy": 0.8177083333333334,
+  "balanced_accuracy": 0.8551526903939468,
+  "macro_f1": 0.852151698395079,
+  "classification_report": {
+    "Low": {
+      "precision": 0.8924050632911392,
+      "recall": 0.746031746031746,
+      "f1-score": 0.8126801152737753,
+      "support": 378.0
+    },
+    "Moderate": {
+      "precision": 0.7311827956989247,
+      "recall": 0.8808290155440415,
+      "f1-score": 0.799059929494712,
+      "support": 386.0
+    },
+    "High": {
+      "precision": 0.9136690647482014,
+      "recall": 0.79375,
+      "f1-score": 0.8494983277591973,
+      "support": 160.0
+    },
+    "Severe": {
+      "precision": 0.9,
+      "recall": 1.0,
+      "f1-score": 0.9473684210526315,
+      "support": 36.0
+    },
+    "accuracy": 0.8177083333333334,
+    "macro avg": {
+      "precision": 0.8593142309345664,
+      "recall": 0.8551526903939468,
+      "f1-score": 0.852151698395079,
+      "support": 960.0
+    },
+    "weighted avg": {
+      "precision": 0.8314090868995289,
+      "recall": 0.8177083333333334,
+      "f1-score": 0.8183908457893877,
+      "support": 960.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      282,
+      96,
+      0,
+      0
+    ],
+    [
+      34,
+      340,
+      12,
+      0
+    ],
+    [
+      0,
+      29,
+      127,
+      4
+    ],
+    [
+      0,
+      0,
+      0,
+      36
+    ]
+  ],
+  "mean_entropy": 0.4401934722563366,
+  "mean_model_disagreement": 0.02888315757245906,
+  "note": "If trained on synthetic labels, these metrics measure reproduction of synthetic rules only.",
+  "split": {
+    "train_end": "2021-02-09 23:00:00",
+    "test_start": "2021-02-10 00:00:00",
+    "train_rows": 3840,
+    "test_rows": 960
+  },
+  "data_provenance": "Synthetic teaching dataset; not observed flood data."
+}

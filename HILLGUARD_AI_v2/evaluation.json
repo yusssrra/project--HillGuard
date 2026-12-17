@@ -1,0 +1,93 @@
+{
+  "accuracy": 0.9316666666666666,
+  "balanced_accuracy": 0.9420464639256609,
+  "macro_f1": 0.9354450540618825,
+  "classification_report": {
+    "Low": {
+      "precision": 0.9684095860566448,
+      "recall": 0.9397463002114165,
+      "f1-score": 0.953862660944206,
+      "support": 946.0
+    },
+    "Moderate": {
+      "precision": 0.86328125,
+      "recall": 0.9020408163265307,
+      "f1-score": 0.8822355289421158,
+      "support": 490.0
+    },
+    "High": {
+      "precision": 0.9267399267399268,
+      "recall": 0.937037037037037,
+      "f1-score": 0.9318600368324125,
+      "support": 270.0
+    },
+    "Severe": {
+      "precision": 0.9587628865979382,
+      "recall": 0.9893617021276596,
+      "f1-score": 0.9738219895287958,
+      "support": 94.0
+    },
+    "accuracy": 0.9316666666666666,
+    "macro avg": {
+      "precision": 0.9292984123486274,
+      "recall": 0.9420464639256609,
+      "f1-score": 0.9354450540618825,
+      "support": 1800.0
+    },
+    "weighted avg": {
+      "precision": 0.9330370958164291,
+      "recall": 0.9316666666666666,
+      "f1-score": 0.9321060907751744,
+      "support": 1800.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      889,
+      57,
+      0,
+      0
+    ],
+    [
+      29,
+      442,
+      19,
+      0
+    ],
+    [
+      0,
+      13,
+      253,
+      4
+    ],
+    [
+      0,
+      0,
+      1,
+      93
+    ]
+  ],
+  "mean_entropy": 0.22694481056547272,
+  "mean_model_disagreement": 0.037513016515204035,
+  "severe_class_recall": 0.9738219895287958,
+  "note": "Evaluation metrics reflect synthetic testing scenario; not recorded flood events.",
+  "split": {
+    "train_end": "2026-07-20 23:00:00",
+    "test_start": "2026-07-21 00:00:00",
+    "train_rows": 7200,
+    "test_rows": 1800,
+    "total_catchments": 6
+  },
+  "model_architectures": [
+    "random_forest",
+    "extra_trees",
+    "gradient_boosting"
+  ],
+  "data_provenance": "Synthetic hydrological demonstration dataset.",
+  "spatial_holdout": {
+    "held_out_basin": "BASIN_06",
+    "macro_f1": 0.9354952922927466,
+    "balanced_accuracy": 0.9373733650002326,
+    "severe_recall": 0.9772727272727273
+  }
+}
